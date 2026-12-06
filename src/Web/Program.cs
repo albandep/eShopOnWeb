@@ -1,9 +1,12 @@
 ﻿using Ardalis.ListStartupServices;
 using FastEndpoints;
+using Azure.Identity;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.eShopWeb.ApplicationCore.Interfaces;
 using Microsoft.eShopWeb.Infrastructure;
+using Microsoft.eShopWeb.Infrastructure.Data;
 using Microsoft.eShopWeb.Infrastructure.Identity;
 using Microsoft.eShopWeb.Web;
 using Microsoft.eShopWeb.Web.Areas.Identity.Helpers;
@@ -17,6 +20,13 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddAspireServiceDefaults();
 
 builder.Services.AddDatabaseContexts(builder.Environment, builder.Configuration);
+
+if (builder.Configuration["DataProtection:KeyRingBlobUri"] is { Length: > 0 } keyRingBlobUri)
+{
+    builder.Services.AddDataProtection()
+        .SetApplicationName("eShopOnWeb")
+        .PersistKeysToAzureBlobStorage(new Uri(keyRingBlobUri), new DefaultAzureCredential());
+}
 
 builder.Services.AddCookieSettings();
 builder.Services.AddCookieAuthentication();
@@ -81,7 +91,12 @@ builder.Services.Configure<ServiceConfig>(config =>
 builder.Services.AddBlazor(builder.Configuration);
 
 builder.Services.AddMetronome();
-builder.AddSeqEndpoint(connectionName: "seq");
+if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("seq")) ||
+    !string.IsNullOrWhiteSpace(builder.Configuration["Aspire:Seq:ServerUrl"]) ||
+    !string.IsNullOrWhiteSpace(builder.Configuration["Seq:ServerUrl"]))
+{
+    builder.AddSeqEndpoint(connectionName: "seq");
+}
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
@@ -117,6 +132,13 @@ app.UseAuthorization();
 app.UseMiddleware<UserContextEnrichmentMiddleware>();
 app.UseFastEndpoints();
 app.MapRazorPages();
+app.MapGet("/admin-api-config", (IConfiguration configuration) =>
+    Results.Ok(new { apiBase = configuration["BlazorAdmin:ApiBase"] }));
+app.MapGet("/image-revision", () => app.Configuration["ESHOP_IMAGE_REVISION"] ?? "unversioned");
+app.MapGet("/healthz", async (CatalogContext catalog, CancellationToken cancellationToken) =>
+    await catalog.Database.CanConnectAsync(cancellationToken)
+        ? Results.Ok()
+        : Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
 app.MapHealthChecks("home_page_health_check", new HealthCheckOptions { Predicate = check => check.Tags.Contains("homePageHealthCheck") });
 app.MapHealthChecks("api_health_check", new HealthCheckOptions { Predicate = check => check.Tags.Contains("apiHealthCheck") });
 // Liveness only (the "self" check from the Aspire service defaults). The AppHost waits on it before

@@ -9,8 +9,9 @@ public class AppIdentityDbContextSeed
 {
     public const string SEED_DEMO_USERS_CONFIG_NAME = "SeedDemoUsers";
 
-    public static async Task SeedAsync(AppIdentityDbContext identityDbContext, UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, bool seedDemoUsers)
+    public static async Task SeedAsync(AppIdentityDbContext identityDbContext, UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, bool seedDemoUsers, string? demoPassword = null)
     {
+        var password = demoPassword ?? AuthorizationConstants.DEFAULT_PASSWORD;
 
         if (identityDbContext.Database.IsSqlServer())
         {
@@ -24,10 +25,10 @@ public class AppIdentityDbContextSeed
         if (!seedDemoUsers) return;
 
         var defaultUser = new ApplicationUser { UserName = BlazorShared.Authorization.Constants.DemoUsers.DEMO_USER, Email = BlazorShared.Authorization.Constants.DemoUsers.DEMO_USER };
-        await userManager.CreateAsync(defaultUser, AuthorizationConstants.DEFAULT_PASSWORD);
+        await userManager.CreateAsync(defaultUser, password);
 
         var productManager = new ApplicationUser { UserName = BlazorShared.Authorization.Constants.DemoUsers.PRODUCT_MANAGER, Email = BlazorShared.Authorization.Constants.DemoUsers.PRODUCT_MANAGER };
-        await userManager.CreateAsync(productManager, AuthorizationConstants.DEFAULT_PASSWORD);
+        await userManager.CreateAsync(productManager, password);
         productManager = await userManager.FindByNameAsync(productManager.UserName);
         if (productManager != null)
         {
@@ -36,7 +37,7 @@ public class AppIdentityDbContextSeed
 
         string adminUserName = AuthorizationConstants.DEFAULT_ADMIN_USERNAME;
         var adminUser = new ApplicationUser { UserName = adminUserName, Email = adminUserName };
-        await userManager.CreateAsync(adminUser, AuthorizationConstants.DEFAULT_PASSWORD);
+        await userManager.CreateAsync(adminUser, password);
         adminUser = await userManager.FindByNameAsync(adminUserName);
         if (adminUser != null)
         {

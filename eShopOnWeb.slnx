@@ -12,8 +12,10 @@
     <Project Path="src/ApplicationCore/ApplicationCore.csproj" />
     <Project Path="src/BlazorAdmin/BlazorAdmin.csproj" />
     <Project Path="src/BlazorShared/BlazorShared.csproj" />
+    <Project Path="src/DeliveryOrderProcessor/DeliveryOrderProcessor.csproj" />
     <Project Path="src/eShopWeb.AppHost/eShopWeb.AppHost.csproj" />
     <Project Path="src/Infrastructure/Infrastructure.csproj" />
+    <Project Path="src/OrderItemsReserver/OrderItemsReserver.csproj" />
     <Project Path="src/PublicApi/PublicApi.csproj" />
     <Project Path="src/Web/Web.csproj" />
   </Folder>

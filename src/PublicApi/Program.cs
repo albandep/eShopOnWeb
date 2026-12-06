@@ -48,7 +48,8 @@ const string CORS_POLICY = "CorsPolicy";
 var configSection = builder.Configuration.GetRequiredSection(BaseUrlConfiguration.CONFIG_NAME);
 builder.Services.Configure<BaseUrlConfiguration>(configSection);
 var baseUrlConfig = configSection.Get<BaseUrlConfiguration>();
-builder.Services.AddCorsPolicy(CORS_POLICY, baseUrlConfig!);
+var additionalOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCorsPolicy(CORS_POLICY, baseUrlConfig!, additionalOrigins);
 
 builder.Services.AddControllers();
 
@@ -86,6 +87,7 @@ app.UseAuthorization();
 app.UseFastEndpoints();
 
 app.UseSwaggerGen();
+app.MapGet("/image-revision", () => app.Configuration["ESHOP_IMAGE_REVISION"] ?? "unversioned");
 
 app.Logger.LogInformation("LAUNCHING PublicApi");
 app.Run();

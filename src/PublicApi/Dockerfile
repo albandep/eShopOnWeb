@@ -17,9 +17,11 @@ RUN dotnet restore
 RUN dotnet build "./PublicApi.csproj" -c Release -o /app/build
 
 FROM build AS publish
-RUN dotnet publish "./PublicApi.csproj" -c Release -o /app/publish
+RUN dotnet publish "./PublicApi.csproj" -c Release -p:UseAppHost=false -o /app/publish
 
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+ARG IMAGE_REVISION=unversioned
+ENV ESHOP_IMAGE_REVISION=$IMAGE_REVISION
 ENTRYPOINT ["dotnet", "PublicApi.dll"]

@@ -1,4 +1,5 @@
-﻿using Ardalis.GuardClauses;
+﻿using System.ComponentModel.DataAnnotations;
+using Ardalis.GuardClauses;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -34,6 +35,9 @@ public class CheckoutModel : PageModel
 
     public BasketViewModel BasketModel { get; set; } = new BasketViewModel();
 
+    [BindProperty]
+    public ShippingAddressInput ShippingAddress { get; set; } = new();
+
     public async Task OnGet()
     {
         await SetBasketModelAsync();
@@ -47,12 +51,14 @@ public class CheckoutModel : PageModel
 
             if (!ModelState.IsValid)
             {
-                return BadRequest();
+                return Page();
             }
 
             var updateModel = items.ToDictionary(b => b.Id.ToString(), b => b.Quantity);
             await _basketService.SetQuantities(BasketModel.Id, updateModel);
-            await _orderService.CreateOrderAsync(BasketModel.Id, new Address("123 Main St.", "Kent", "OH", "United States", "44240"));
+            await _orderService.CreateOrderAsync(BasketModel.Id, new Address(
+                ShippingAddress.Street, ShippingAddress.City, ShippingAddress.State ?? string.Empty,
+                ShippingAddress.Country, ShippingAddress.ZipCode));
             await _basketService.DeleteBasketAsync(BasketModel.Id);
         }
         catch (EmptyBasketOnCheckoutException emptyBasketOnCheckoutException)
@@ -79,5 +85,23 @@ public class CheckoutModel : PageModel
         // basket id through BasketCookie, which rejects values that aren't GUIDs.
         Guard.Against.Null(User?.Identity?.Name, nameof(User.Identity.Name));
         BasketModel = await _basketViewModelService.GetOrCreateBasketForUser(User.Identity.Name);
+    }
+
+    public class ShippingAddressInput
+    {
+        [Required, StringLength(180)]
+        public string Street { get; set; } = string.Empty;
+
+        [Required, StringLength(100)]
+        public string City { get; set; } = string.Empty;
+
+        [Display(Name = "State or region"), StringLength(60)]
+        public string? State { get; set; }
+
+        [Required, StringLength(90)]
+        public string Country { get; set; } = string.Empty;
+
+        [Display(Name = "Postal code"), Required, StringLength(18)]
+        public string ZipCode { get; set; } = string.Empty;
     }
 }

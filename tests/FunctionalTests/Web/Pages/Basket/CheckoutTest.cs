@@ -23,7 +23,11 @@ public class CheckoutTest(TestApplication factory)
 
         var checkOutResponse = await PostFormAsync(client, "/basket/checkout", checkoutPage,
             new("Items[0].Id", GetId(checkoutPage)),
-            new("Items[0].Quantity", "1"));
+            new("Items[0].Quantity", "1"),
+            new("ShippingAddress.Street", "123 Main St."),
+            new("ShippingAddress.City", "Kent"),
+            new("ShippingAddress.Country", "United States"),
+            new("ShippingAddress.ZipCode", "44240"));
 
         Assert.Contains("/Basket/Success", checkOutResponse.RequestMessage!.RequestUri!.ToString());
         Assert.Contains("Thanks for your Order!", await checkOutResponse.Content.ReadAsStringAsync(ct));
@@ -40,7 +44,11 @@ public class CheckoutTest(TestApplication factory)
 
         var checkOutResponse = await PostFormAsync(client, "/basket/checkout", basketPage,
             new("Items[0].Id", GetId(basketPage)),
-            new("Items[0].Quantity", "1"));
+            new("Items[0].Quantity", "1"),
+            new("ShippingAddress.Street", "123 Main St."),
+            new("ShippingAddress.City", "Kent"),
+            new("ShippingAddress.Country", "United States"),
+            new("ShippingAddress.ZipCode", "44240"));
         Assert.Contains("Thanks for your Order!", await checkOutResponse.Content.ReadAsStringAsync(ct));
 
         Assert.Contains("Basket is empty", await client.GetStringAsync("/basket", ct));
@@ -55,7 +63,11 @@ public class CheckoutTest(TestApplication factory)
         await LoginAsync(client, email);
         var checkoutPage = await client.GetStringAsync("/basket/checkout", ct);
 
-        var response = await PostFormAsync(client, "/basket/checkout", checkoutPage);
+        var response = await PostFormAsync(client, "/basket/checkout", checkoutPage,
+            new("ShippingAddress.Street", "123 Main St."),
+            new("ShippingAddress.City", "Kent"),
+            new("ShippingAddress.Country", "United States"),
+            new("ShippingAddress.ZipCode", "44240"));
 
         Assert.Equal("/Basket", response.RequestMessage!.RequestUri!.AbsolutePath);
         Assert.Contains("Basket is empty", await response.Content.ReadAsStringAsync(ct));

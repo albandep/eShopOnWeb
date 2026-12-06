@@ -60,14 +60,15 @@ public static class ServiceCollectionExtensions
             });
     }
 
-    public static void AddCorsPolicy(this IServiceCollection services, string policyName, BaseUrlConfiguration baseUrlConfig)
+    public static void AddCorsPolicy(this IServiceCollection services, string policyName, BaseUrlConfiguration baseUrlConfig, string[] additionalOrigins)
     {
         services.AddCors(options =>
         {
             options.AddPolicy(name: policyName,
                 corsPolicyBuilder =>
                 {
-                    corsPolicyBuilder.WithOrigins(baseUrlConfig!.WebBase.Replace("host.docker.internal", "localhost").TrimEnd('/'));
+                    corsPolicyBuilder.WithOrigins(baseUrlConfig.WebBase.Replace("host.docker.internal", "localhost").TrimEnd('/'));
+                    corsPolicyBuilder.WithOrigins(additionalOrigins);
                     corsPolicyBuilder.AllowAnyMethod();
                     corsPolicyBuilder.AllowAnyHeader();
                 });

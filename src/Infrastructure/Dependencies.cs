@@ -43,7 +43,7 @@ public static class Dependencies
                 //options.UseSqlServer(catalogConnectionString).AddMetronomeDbTracking(provider); ;
 
                 // but this works
-                options.UseSqlServer(catalogConnectionString)
+                options.UseSqlServer(catalogConnectionString, sql => sql.EnableRetryOnFailure())
                     .AddInterceptors(provider.GetRequiredService<DbCallCountingInterceptor>());
             });
 
@@ -51,7 +51,7 @@ public static class Dependencies
             services.AddDbContext<AppIdentityDbContext>((provider, options) =>
             {
                 string? identityConnectionString = GetSqlConnectionString(configuration, IDENTITY_CONNECTION_NAME);
-                options.UseSqlServer(identityConnectionString);
+                options.UseSqlServer(identityConnectionString, sql => sql.EnableRetryOnFailure());
                 // not sure why AddMetronomeDbTracking extension method doesn't work here
                 options.AddInterceptors(provider.GetRequiredService<DbCallCountingInterceptor>());
             });
@@ -78,6 +78,11 @@ public static class Dependencies
             .Bind(configuration.GetSection(JwtSettings.CONFIG_NAME))
             .PostConfigure(settings =>
             {
+                if (string.IsNullOrWhiteSpace(settings.SigningKey))
+                {
+                    settings.SigningKey = configuration["Authentication:JwtSigningKey"] ?? string.Empty;
+                }
+
                 // Lets the sample run locally with no setup. JwtSettingsValidator rejects this key outside local development.
                 if (string.IsNullOrWhiteSpace(settings.SigningKey) && environment.IsLocalDevelopment())
                 {

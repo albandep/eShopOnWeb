@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Net.Http;
+using System.Net.Http.Json;
 using System.Threading.Tasks;
 using BlazorAdmin;
 using BlazorAdmin.Interfaces;
@@ -15,6 +16,19 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
+
+using (var configClient = new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) })
+{
+    using var response = await configClient.GetAsync("admin-api-config");
+    if (response.IsSuccessStatusCode && response.Content.Headers.ContentType?.MediaType == "application/json")
+    {
+        var adminConfig = await response.Content.ReadFromJsonAsync<BaseUrlConfiguration>();
+        if (!string.IsNullOrWhiteSpace(adminConfig?.ApiBase))
+        {
+            builder.Configuration[$"{BaseUrlConfiguration.CONFIG_NAME}:ApiBase"] = adminConfig.ApiBase;
+        }
+    }
+}
 
 builder.RootComponents.Add<App>("#admin");
 builder.RootComponents.Add<HeadOutlet>("head::after");
